@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sefalometri AI — RS Mitra Plumbon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.30.0/tabler-icons.min.css">
+<style>
+:root{
+  --bg0:#060a0f;--bg1:#0b1018;--bg2:#0c1520;--bg3:#101c28;
+  --border:#1a2a3a;--border2:#243545;
+  --text:#c8d8e8;--text2:#80a8c8;--text3:#3a5a7a;
+  --acc:#30d870;--acc2:#60b4f8;--acc3:#f0a030;--acc4:#e04060;
+  --r:5px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Courier New',monospace;background:var(--bg0);color:var(--text);display:flex;flex-direction:column;height:100vh}
+
+/* ── API BAR ── */
+#apibar{display:flex;align-items:center;gap:8px;padding:6px 14px;background:#050810;border-bottom:1px solid #0f1820;flex-shrink:0;flex-wrap:wrap}
+#apibar .ab-label{font-size:10px;color:var(--text3);white-space:nowrap}
+#apikey{background:#070d14;border:1px solid #1a2e40;color:#70b8e0;padding:5px 10px;border-radius:var(--r);font-size:11px;font-family:'Courier New',monospace;outline:none;width:300px;transition:border .2s}
+#apikey:focus{border-color:#2a70a0}
+#apikey.valid{border-color:#206040;color:var(--acc)}
+#apikey.invalid{border-color:#602020;color:var(--acc4)}
+.api-hint{font-size:10px;color:#1a4030;white-space:nowrap}
+#model-sel{background:#070d14;border:1px solid #1a2e40;color:#70b8e0;padding:4px 8px;border-radius:var(--r);font-size:11px;font-family:'Courier New',monospace;outline:none;cursor:pointer}
+#model-sel:focus{border-color:#2a70a0}
+
+/* ── TOOLBAR ── */
+#toolbar{display:flex;flex-wrap:wrap;gap:4px;padding:7px 12px;background:var(--bg1);border-bottom:1px solid var(--border);align-items:center;flex-shrink:0}
+.tb-sep{width:1px;height:22px;background:var(--border);margin:0 3px}
+.tb-lbl{font-size:9px;color:var(--text3);letter-spacing:.1em;margin-right:1px;text-transform:uppercase}
+button{background:var(--bg2);border:1px solid var(--border2);color:var(--text2);padding:4px 10px;border-radius:var(--r);font-size:11px;font-family:'Courier New',monospace;cursor:pointer;transition:all .15s;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+button:hover{background:var(--bg3);border-color:#3a6080;color:#a0ccec}
+button.active{background:#0a2035;border-color:#2070b0;color:var(--acc2)}
+button.ai-btn{background:#071a0e;border:1px solid #157030;color:var(--acc);font-weight:bold;padding:5px 16px;font-size:12px}
+button.ai-btn:hover:not(:disabled){background:#0c2418;border-color:#20904a;box-shadow:0 0 12px #20d86020}
+button.ai-btn:disabled{opacity:.3;cursor:not-allowed}
+button.xbtn{background:#180c0c;border-color:#502020;color:#e08080}
+button.xbtn:hover{background:#250f0f;border-color:#803030}
+button.dl-btn{background:#08101a;border-color:#154570;color:var(--acc2)}
+button.dl-btn:hover{background:#0c1828;border-color:#2060a0}
+#zoom-info{font-size:11px;color:var(--text3);min-width:40px;text-align:center}
+#scale-lbl{font-size:10px;color:var(--text3)}
+
+/* ── MAIN CONTENT ── */
+#content{display:flex;flex:1;overflow:hidden;min-height:0}
+
+/* ── CANVAS AREA ── */
+#canvas-wrap{flex:1;position:relative;overflow:hidden;background:#020508;display:flex;align-items:center;justify-content:center}
+#main-canvas{display:block;cursor:crosshair}
+
+/* ── DROP ZONE ── */
+#drop-zone{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;width:100%;height:100%;cursor:pointer;background:radial-gradient(ellipse at center,#0a1520 0%,#030608 70%)}
+#drop-zone.dragover{background:rgba(20,60,100,.15)}
+#drop-zone i{font-size:64px;color:#0e2840;filter:drop-shadow(0 0 20px #103050)}
+#drop-zone p{font-size:13px;color:#2a5070;max-width:240px;line-height:1.6}
+#drop-zone .dz-sub{font-size:11px;color:#1a3040}
+#drop-zone .dz-btn{font-size:13px;padding:8px 22px;color:#40a0d8;border-color:#1a4a70;margin-top:4px}
+
+/* ── SIDEBAR ── */
+#sidebar{width:248px;min-width:248px;background:var(--bg1);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;font-size:11px}
+#sidebar::-webkit-scrollbar{width:4px}
+#sidebar::-webkit-scrollbar-track{background:transparent}
+#sidebar::-webkit-scrollbar-thumb{background:#1a2a3a;border-radius:2px}
+.s-section{padding:8px}
+.ptitle{font-size:9px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:5px;padding-bottom:3px;border-bottom:1px solid var(--border)}
+
+/* Landmark list */
+.lm-item{display:flex;align-items:center;gap:5px;padding:3px 4px;border-radius:4px;cursor:pointer;transition:background .1s}
+.lm-item:hover{background:var(--bg3)}
+.lm-item.sel{background:#0a2035;border-left:2px solid var(--acc2)}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;border:1px solid rgba(255,255,255,.2)}
+.lm-name{flex:1;color:var(--text2)}
+.lm-coord{font-size:9px;color:var(--text3)}
+.lm-del{color:#2a4a5a;cursor:pointer;font-size:14px;padding:0 2px;line-height:1;transition:color .1s}
+.lm-del:hover{color:#e06060}
+
+/* Measurement cards */
+.mcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:6px 8px;margin-bottom:4px;transition:border-color .2s}
+.mcard:hover{border-color:#2a3a4a}
+.mcard-name{font-weight:bold;color:#508898;font-size:10px;display:flex;justify-content:space-between;align-items:center}
+.mcard-val{font-size:16px;font-weight:bold;color:var(--acc2);margin-top:2px;font-variant-numeric:tabular-nums}
+.mcard-norm{font-size:9px;color:#2a5040;margin-top:1px}
+.mcard-status{font-size:9px;font-weight:bold;margin-top:3px;display:flex;align-items:center;gap:3px}
+.sn{color:var(--acc)} .sh{color:var(--acc3)} .sl{color:var(--acc4)}
+.norm-ref{font-size:10px;color:#2a4a6a;line-height:1.8;padding:6px 8px;background:var(--bg2);border-radius:var(--r)}
+
+/* ── AI PROGRESS OVERLAY ── */
+#ai-progress{display:none;position:absolute;inset:0;background:rgba(3,8,15,.85);flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:20;backdrop-filter:blur(2px)}
+.spinner{width:48px;height:48px;border:3px solid #102030;border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.prog-msg{color:var(--acc);font-size:13px;letter-spacing:.05em}
+.prog-sub{color:#206040;font-size:11px}
+.prog-step{display:flex;gap:8px;margin-top:4px}
+.ps{width:8px;height:8px;border-radius:50%;background:#102030;transition:background .3s}
+.ps.done{background:var(--acc)}
+.ps.active{background:var(--acc);box-shadow:0 0 8px var(--acc);animation:pulse .8s ease infinite alternate}
+@keyframes pulse{to{opacity:.4}}
+
+/* ── ERROR TOAST ── */
+#err-toast{display:none;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#2a0c0c;border:1px solid #803030;color:#f08080;padding:10px 16px;border-radius:var(--r);font-size:11px;max-width:480px;z-index:30;text-align:center;line-height:1.6}
+#err-toast.show{display:block;animation:slideup .2s ease}
+@keyframes slideup{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* ── STATUS BAR ── */
+#statusbar{padding:3px 12px;background:var(--bg0);border-top:1px solid #0f1820;font-size:10px;color:var(--text3);display:flex;gap:20px;flex-shrink:0;flex-wrap:wrap}
+#st-xy{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+
+<!-- API BAR -->
+<div id="apibar">
+  <i class="ti ti-key" style="font-size:14px;color:#3a6a8a"></i>
+  <span class="ab-label">Anthropic API Key:</span>
+  <input type="password" id="apikey" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false">
+  <span class="ab-label" style="margin-left:4px">Model:</span>
+  <select id="model-sel">
+    <option value="claude-opus-4-5">claude-opus-4-5 (Terbaik)</option>
+    <option value="claude-sonnet-4-5" selected>claude-sonnet-4-5 (Cepat)</option>
+    <option value="claude-haiku-4-5">claude-haiku-4-5 (Ekonomis)</option>
+  </select>
+  <span class="api-hint">⚠ Key hanya dipakai di browser Anda — tidak disimpan ke server</span>
+  <span id="api-status" style="font-size:10px;color:#1a5030"></span>
+</div>
+
+<!-- TOOLBAR -->
+<div id="toolbar">
+  <span class="tb-lbl">File</span>
+  <button onclick="document.getElementById('fileinput').click()"><i class="ti ti-upload"></i> Buka Gambar</button>
+  <input type="file" id="fileinput" accept="image/*" style="display:none">
+  <button class="dl-btn" onclick="exportJPG()"><i class="ti ti-download"></i> Ekspor JPG</button>
+  <div class="tb-sep"></div>
+  <button id="btn-ai" class="ai-btn" onclick="runAI()"><i class="ti ti-brain"></i> Deteksi AI Otomatis</button>
+  <div class="tb-sep"></div>
+  <span class="tb-lbl">Manual</span>
+  <button id="btn-point" class="active" onclick="setMode('point')"><i class="ti ti-point-filled"></i> Titik</button>
+  <button id="btn-line" onclick="setMode('line')"><i class="ti ti-line"></i> Garis</button>
+  <button id="btn-angle" onclick="setMode('angle')"><i class="ti ti-angle"></i> Sudut</button>
+  <button id="btn-scale" onclick="setMode('scale')"><i class="ti ti-ruler"></i> Set Skala</button>
+  <div class="tb-sep"></div>
+  <button onclick="zoom(-.12)">−</button>
+  <span id="zoom-info">100%</span>
+  <button onclick="zoom(.12)">+</button>
+  <button onclick="resetZoom()">Fit</button>
+  <div class="tb-sep"></div>
+  <span id="scale-lbl">Skala: belum diset</span>
+  <div class="tb-sep"></div>
+  <button class="xbtn" onclick="clearAll()"><i class="ti ti-trash"></i> Hapus Semua</button>
+</div>
+
+<!-- CONTENT -->
+<div id="content">
+  <div id="canvas-wrap">
+
+    <!-- DROP ZONE -->
+    <div id="drop-zone" onclick="document.getElementById('fileinput').click()">
+      <i class="ti ti-x-ray"></i>
+      <p>Seret atau klik untuk membuka gambar rontgen sefalogram lateral</p>
+      <span class="dz-sub">Format: JPG, PNG, WebP — disarankan lateral view kanan</span>
+      <button class="dz-btn">Pilih File Gambar</button>
+    </div>
+
+    <canvas id="main-canvas"></canvas>
+
+    <!-- AI PROGRESS -->
+    <div id="ai-progress">
+      <div class="spinner"></div>
+      <div class="prog-msg" id="prog-msg">Menyiapkan...</div>
+      <div class="prog-sub" id="prog-sub"></div>
+      <div class="prog-step">
+        <div class="ps" id="ps0"></div>
+        <div class="ps" id="ps1"></div>
+        <div class="ps" id="ps2"></div>
+        <div class="ps" id="ps3"></div>
+      </div>
+    </div>
+
+    <!-- ERROR TOAST -->
+    <div id="err-toast"></div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="s-section">
+      <div class="ptitle">Landmark Sefalometri</div>
+      <div id="lm-list"><span style="color:#1a3a5a;font-size:10px">Belum ada landmark</span></div>
+    </div>
+    <div class="s-section">
+      <div class="ptitle">Analisis Sefalometri (AI)</div>
+      <div id="ceph-list"><span style="color:#1a3a5a;font-size:10px">Jalankan Deteksi AI dulu</span></div>
+    </div>
+    <div class="s-section">
+      <div class="ptitle">Pengukuran Manual</div>
+      <div id="manual-list"></div>
+    </div>
+    <div class="s-section">
+      <div class="ptitle">Referensi Norma</div>
+      <div class="norm-ref">
+        SNA: 82° ±2 &nbsp;·&nbsp; SNB: 80° ±2<br>
+        ANB: 2° ±2 &nbsp;·&nbsp; SN-GoGn: 32° ±4<br>
+        U1-SN: 103° ±5 &nbsp;·&nbsp; IMPA: 93° ±5<br>
+        <span style="color:#1a3a2a;font-size:9px">Steiner & Tweed norms</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div id="statusbar">
+  <span id="st-mode">Mode: Titik</span>
+  <span id="st-xy">X:— Y:—</span>
+  <span id="st-hint">Masukkan API key → Buka gambar → Klik Deteksi AI</span>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   SEFALOMETRI AI — RS Mitra Plumbon
+   Optimized for GitHub Pages (pure browser)
+   ═══════════════════════════════════════════════ */
+
+const canvas = document.getElementById('main-canvas');
+const ctx    = canvas.getContext('2d');
+const wrap   = document.getElementById('canvas-wrap');
+
+/* State */
+let img=null, imgW=0, imgH=0, imgB64=null, imgMime='image/jpeg';
+let sc=1, ox=0, oy=0;
+let mode='point';
+let landmarks=[], manualM=[], cephM=[];
+let tempPts=[], scalePts=[], scaleMM=10, scalePx=0;
+let selLM=null, drag=null, isPan=false, lastMouse=null;
+let errTimer=null;
+
+/* Landmark colors */
+const LC={
+  S:'#ff6060',N:'#ff9940',Or:'#ffd030',Po:'#90e040',
+  A:'#30d8c0',ANS:'#30b0e8',PNS:'#5060f8',
+  B:'#c040e8',Pog:'#e04080',Me:'#ff7070',
+  Go:'#50d8f0',Ar:'#60b8f8',
+  U1:'#90e040',U1r:'#50d870',
+  L1:'#ffd030',L1r:'#ff9940',
+  Sn:'#d870f8',Gn:'#f05080'
+};
+
+/* Norms */
+const NORMS={
+  SNA:    {v:82, r:2, u:'°', d:'Posisi rahang atas (maxilla)'},
+  SNB:    {v:80, r:2, u:'°', d:'Posisi rahang bawah (mandibula)'},
+  ANB:    {v:2,  r:2, u:'°', d:'Relasi skeletal anteroposterior'},
+  'SN-GoGn':{v:32,r:4,u:'°',d:'Inklinasi bidang mandibula'},
+  'U1-SN':{v:103,r:5,u:'°', d:'Inklinasi incisivus RA'},
+  IMPA:   {v:93, r:5, u:'°', d:'Inklinasi incisivus RB'}
+};
+
+/* ── API KEY VALIDATION ── */
+document.getElementById('apikey').addEventListener('input', function(){
+  const v = this.value.trim();
+  const st = document.getElementById('api-status');
+  if(!v){ this.className=''; st.textContent=''; return; }
+  if(v.startsWith('sk-ant-') && v.length > 30){
+    this.className='valid';
+    st.textContent='✓ Format valid';
+    st.style.color='#20804a';
+  } else {
+    this.className='invalid';
+    st.textContent='⚠ Format tidak valid (harus diawali sk-ant-)';
+    st.style.color='#804040';
+  }
+});
+
+/* ── CANVAS RESIZE ── */
+function resize(){
+  const r=wrap.getBoundingClientRect();
+  canvas.width=r.width; canvas.height=r.height;
+  draw();
+}
+window.addEventListener('resize', resize);
+
+/* ── IMAGE LOAD ── */
+function loadImg(src, b64, mime){
+  imgB64=b64; imgMime=mime||'image/jpeg';
+  img=new Image();
+  img.onload=()=>{
+    imgW=img.width; imgH=img.height;
+    const r=wrap.getBoundingClientRect();
+    sc=Math.min((r.width-20)/imgW, (r.height-20)/imgH);
+    ox=(r.width-imgW*sc)/2;
+    oy=(r.height-imgH*sc)/2;
+    document.getElementById('drop-zone').style.display='none';
+    document.getElementById('zoom-info').textContent=Math.round(sc*100)+'%';
+    draw();
+  };
+  img.onerror=()=>showErr('Gagal memuat gambar. Pastikan file valid.');
+  img.src=src;
+}
+
+/* ── FILE INPUT ── */
+document.getElementById('fileinput').addEventListener('change', e=>{
+  const f=e.target.files[0]; if(!f) return;
+  readFile(f); e.target.value='';
+});
+
+const dz=document.getElementById('drop-zone');
+wrap.addEventListener('dragover',  e=>{e.preventDefault(); dz.classList.add('dragover')});
+wrap.addEventListener('dragleave', ()=>dz.classList.remove('dragover'));
+wrap.addEventListener('drop', e=>{
+  e.preventDefault(); dz.classList.remove('dragover');
+  const f=e.dataTransfer.files[0];
+  if(f && f.type.startsWith('image/')) readFile(f);
+  else showErr('File bukan gambar. Gunakan JPG, PNG, atau WebP.');
+});
+
+function readFile(f){
+  if(f.size > 10*1024*1024){ showErr('Ukuran file terlalu besar (maks 10MB). Kompres gambar terlebih dahulu.'); return; }
+  const r=new FileReader();
+  r.onload=ev=>{
+    const src=ev.target.result, b64=src.split(',')[1];
+    loadImg(src, b64, f.type);
+    landmarks=[]; manualM=[]; cephM=[]; selLM=null;
+    updSidebar(); updCeph(); updManual();
+  };
+  r.onerror=()=>showErr('Gagal membaca file.');
+  r.readAsDataURL(f);
+}
+
+/* ══════════════════════════════════════════
+   AI DETECTION — Optimized
+   ══════════════════════════════════════════ */
+async function runAI(){
+  if(!img){ showErr('Muat gambar rontgen sefalogram terlebih dahulu.'); return; }
+
+  const key=document.getElementById('apikey').value.trim();
+  if(!key){ showErr('Masukkan Anthropic API key terlebih dahulu.'); return; }
+  if(!key.startsWith('sk-ant-')){ showErr('API key tidak valid. Harus diawali dengan sk-ant-'); return; }
+
+  const model=document.getElementById('model-sel').value;
+  const btn=document.getElementById('btn-ai');
+  btn.disabled=true;
+
+  /* Compress image if too large (>1.5MB b64 ≈ 1MB raw) */
+  let b64=imgB64, mime=imgMime;
+  if(b64.length > 1_500_000){
+    try{
+      const r=compressImg(img, 1200);
+      b64=r.b64; mime='image/jpeg';
+      updProg('Mengompresi gambar...','Ukuran besar, dioptimalkan dulu',0);
+    }catch(e){ /* use original */ }
+  }
+
+  showProg('Mengirim ke Claude AI...','Memproses gambar sefalogram',0);
+
+  /* ── Prompt: very explicit, forces clean JSON ── */
+  const prompt=`Kamu adalah radiolog gigi dan ortodontis klinis berpengalaman. Tugas kamu adalah mengidentifikasi landmark sefalometri pada gambar rontgen sefalogram lateral ini.
+
+UKURAN GAMBAR: ${imgW} x ${imgH} piksel.
+KOORDINAT: x dari kiri, y dari atas (0,0 di pojok kiri atas).
+
+Identifikasi SEMUA landmark berikut dengan koordinat pixel yang akurat:
+- S  : Sella — pusat fossa pituitary (sella turcica), berbentuk pelana
+- N  : Nasion — titik paling anterior sutura frontonasal pada bidang median
+- Or : Orbitale — titik paling inferior (terbawah) margo infraorbita kanan
+- Po : Porion — titik paling superior meatus akustikus eksternus kanan
+- A  : Point A — titik konkavitas terdalam kontur anterior subspinal maxilla
+- ANS: Anterior Nasal Spine — ujung paling anterior spina nasalis anterior
+- PNS: Posterior Nasal Spine — ujung paling posterior palatum durum
+- B  : Point B — titik konkavitas terdalam kontur anterior supramental mandibula
+- Pog: Pogonion — titik paling anterior protuberantia mentalis
+- Me : Menton — titik paling inferior simfisis mandibula
+- Go : Gonion — titik paling posteroinferior sudut mandibula (angulus mandibulae)
+- Ar : Articulare — persimpangan batas posterior ramus mandibula dengan basis cranii
+- U1 : Incisor RA — ujung mahkota incisivus sentralis maxilla
+- U1r: Akar U1 — apeks akar incisivus sentralis maxilla
+- L1 : Incisor RB — ujung mahkota incisivus sentralis mandibula
+- L1r: Akar L1 — apeks akar incisivus sentralis mandibula
+
+INSTRUKSI KRITIS:
+1. Analisis gambar dengan teliti sebelum menentukan koordinat
+2. Koordinat harus berada di dalam gambar (x: 0-${imgW}, y: 0-${imgH})
+3. Pertimbangkan anatomi: S dan N berada di kranium posterior/anterior, landmark gigi di regio dentoalveolar
+4. confidence: 0.0-1.0 (estimasi akurasi kamu)
+5. Jika landmark tidak terlihat jelas, tetap berikan estimasi terbaik dengan confidence rendah (<0.5)
+
+BALAS HANYA DENGAN JSON MURNI, tanpa teks lain, tanpa markdown, tanpa backtick:
+{"landmarks":[{"label":"S","x":0,"y":0,"confidence":0.0},{"label":"N","x":0,"y":0,"confidence":0.0},...semua 16 landmark...]}`;
+
+  try{
+    updProg('Claude AI menganalisis gambar...','Mengidentifikasi struktur anatomis sefalogram',1);
+
+    const payload={
+      model: model,
+      max_tokens: 2000,
+      temperature: 0,
+      messages:[{
+        role:'user',
+        content:[
+          {
+            type:'image',
+            source:{type:'base64', media_type:mime, data:b64}
+          },
+          {type:'text', text:prompt}
+        ]
+      }]
+    };
+
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key': key,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    /* Handle HTTP errors */
+    if(!resp.ok){
+      let errMsg='HTTP '+resp.status;
+      try{
+        const errData=await resp.json();
+        errMsg=errData?.error?.message || errMsg;
+        if(resp.status===401) errMsg='API key tidak valid atau kadaluarsa.';
+        else if(resp.status===400) errMsg='Request tidak valid: '+errMsg;
+        else if(resp.status===413) errMsg='Gambar terlalu besar. Kompres gambar dan coba lagi.';
+        else if(resp.status===429) errMsg='Rate limit tercapai. Tunggu beberapa saat.';
+        else if(resp.status===500) errMsg='Server Anthropic error. Coba lagi.';
+        else if(resp.status===529) errMsg='Server Anthropic overload. Coba lagi nanti.';
+      }catch{}
+      throw new Error(errMsg);
+    }
+
+    updProg('Memproses respons AI...','Menghitung analisis sefalometri',2);
+
+    const data=await resp.json();
+
+    /* Extract text from response */
+    if(!data.content || !Array.isArray(data.content) || !data.content.length){
+      throw new Error('Respons AI kosong atau tidak valid.');
+    }
+
+    const raw=data.content
+      .filter(c=>c.type==='text')
+      .map(c=>c.text)
+      .join('');
+
+    if(!raw.trim()) throw new Error('AI tidak memberikan respons teks.');
+
+    /* Parse JSON — robust extractor */
+    let parsed=null;
+    const parseAttempts=[
+      ()=>JSON.parse(raw.trim()),
+      ()=>JSON.parse(raw.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim()),
+      ()=>{ const m=raw.match(/\{[\s\S]*\}/); if(!m) throw new Error('no json'); return JSON.parse(m[0]); },
+      ()=>{ const m=raw.match(/\{[^{}]*"landmarks"[\s\S]*\}/); if(!m) throw new Error('no json'); return JSON.parse(m[0]); }
+    ];
+
+    for(const attempt of parseAttempts){
+      try{ parsed=attempt(); break; }catch{ continue; }
+    }
+
+    if(!parsed) throw new Error('Gagal mengurai JSON dari respons AI:\n'+raw.substring(0,200));
+    if(!parsed.landmarks || !Array.isArray(parsed.landmarks)) throw new Error('JSON tidak memiliki array "landmarks".');
+    if(!parsed.landmarks.length) throw new Error('AI tidak mendeteksi landmark apapun.');
+
+    updProg('Memvalidasi landmark...','Memeriksa koordinat dan konsistensi',3);
+
+    /* Validate & normalize landmarks */
+    const valid=[];
+    const seen=new Set();
+    for(const lm of parsed.landmarks){
+      if(!lm.label || typeof lm.x!=='number' || typeof lm.y!=='number') continue;
+      if(seen.has(lm.label)) continue; /* skip duplicates */
+      seen.add(lm.label);
+
+      /* Clamp coordinates to image bounds */
+      const x=Math.max(0, Math.min(imgW-1, Math.round(lm.x)));
+      const y=Math.max(0, Math.min(imgH-1, Math.round(lm.y)));
+      const conf=typeof lm.confidence==='number'
+        ? Math.max(0,Math.min(1,lm.confidence)) : 0.7;
+
+      valid.push({
+        x, y,
+        label: String(lm.label).trim(),
+        color: LC[lm.label] || '#60c8f0',
+        confidence: conf,
+        fromAI: true
+      });
+    }
+
+    if(!valid.length) throw new Error('Tidak ada landmark valid yang dapat diproses.');
+
+    landmarks=valid;
+    cephM=computeCeph();
+
+    hideProg();
+    btn.disabled=false;
+
+    const detected=valid.length;
+    const lowConf=valid.filter(l=>l.confidence<0.6).length;
+    let hint=`${detected} landmark terdeteksi`;
+    if(lowConf>0) hint+=` (${lowConf} akurasi rendah — geser untuk koreksi)`;
+    else hint+=` — geser titik untuk koreksi manual`;
+    setHint(hint);
+
+    updSidebar(); updCeph(); draw();
+
+    if(lowConf > 3){
+      setTimeout(()=>showErr(`${lowConf} landmark memiliki akurasi AI rendah (<60%). Silakan koreksi posisinya secara manual dengan drag titik.`, 6000), 300);
+    }
+
+  } catch(err){
+    hideProg();
+    btn.disabled=false;
+    const msg=err.message || String(err);
+    showErr('Gagal deteksi AI:\n'+msg, 8000);
+    console.error('[SefalometriAI] Error:', err);
+  }
+}
+
+/* ── Image compression helper ── */
+function compressImg(imgEl, maxW){
+  const ratio=Math.min(1, maxW/imgEl.width);
+  const w=Math.round(imgEl.width*ratio);
+  const h=Math.round(imgEl.height*ratio);
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  c.getContext('2d').drawImage(imgEl,0,0,w,h);
+  const dataURL=c.toDataURL('image/jpeg',0.85);
+  return { b64:dataURL.split(',')[1], w, h };
+}
+
+/* ── Progress helpers ── */
+function showProg(msg,sub,step=0){
+  document.getElementById('prog-msg').textContent=msg;
+  document.getElementById('prog-sub').textContent=sub;
+  document.getElementById('ai-progress').style.display='flex';
+  for(let i=0;i<4;i++){
+    const el=document.getElementById('ps'+i);
+    el.className='ps'+(i<step?' done':i===step?' active':'');
+  }
+}
+function updProg(msg,sub,step){
+  document.getElementById('prog-msg').textContent=msg;
+  document.getElementById('prog-sub').textContent=sub;
+  for(let i=0;i<4;i++){
+    const el=document.getElementById('ps'+i);
+    el.className='ps'+(i<step?' done':i===step?' active':'');
+  }
+}
+function hideProg(){ document.getElementById('ai-progress').style.display='none'; }
+
+/* ── Error toast ── */
+function showErr(msg, duration=5000){
+  const t=document.getElementById('err-toast');
+  t.innerHTML=msg.replace(/\n/g,'<br>');
+  t.className='show';
+  if(errTimer) clearTimeout(errTimer);
+  errTimer=setTimeout(()=>{t.className='';},duration);
+}
+
+/* ══════════════════════════════════════════
+   CEPHALOMETRIC CALCULATIONS
+   ══════════════════════════════════════════ */
+function getLM(l){ return landmarks.find(x=>x.label===l); }
+
+function ang3(a,v,b){
+  if(!a||!v||!b) return null;
+  const v1={x:a.x-v.x,y:a.y-v.y}, v2={x:b.x-v.x,y:b.y-v.y};
+  const dot=v1.x*v2.x+v1.y*v2.y;
+  const mag=Math.hypot(v1.x,v1.y)*Math.hypot(v2.x,v2.y);
+  if(!mag) return null;
+  return Math.acos(Math.max(-1,Math.min(1,dot/mag)))*180/Math.PI;
+}
+
+function lineAng(p1,p2){
+  return Math.atan2(p2.y-p1.y, p2.x-p1.x)*180/Math.PI;
+}
+
+function angBetweenLines(a1,a2,b1,b2){
+  /* Angle between two lines in degrees (acute) */
+  const ang1=lineAng(a1,a2), ang2=lineAng(b1,b2);
+  let d=Math.abs(ang1-ang2);
+  if(d>180) d=360-d;
+  if(d>90) d=180-d;
+  return d;
+}
+
+function p2mm(px){
+  if(scalePx<=0) return -1;
+  return px/scalePx*scaleMM;
+}
+
+function computeCeph(){
+  const S=getLM('S'),N=getLM('N'),A=getLM('A'),B=getLM('B');
+  const Go=getLM('Go'),Me=getLM('Me');
+  const U1=getLM('U1'),U1r=getLM('U1r');
+  const L1=getLM('L1'),L1r=getLM('L1r');
+  const res=[];
+
+  const add=(nm,val)=>{
+    if(val===null||val===undefined||isNaN(val)) return;
+    const n=NORMS[nm]; if(!n) return;
+    const d=val-n.v;
+    const st=Math.abs(d)<=n.r?'normal':d>0?'high':'low';
+    res.push({nm,val,unit:n.u,norm:n,st,diff:d});
+  };
+
+  /* SNA — angle at N between S and A */
+  if(S&&N&&A){ const v=ang3(A,N,S); if(v!==null) add('SNA',v); }
+
+  /* SNB — angle at N between S and B */
+  if(S&&N&&B){ const v=ang3(B,N,S); if(v!==null) add('SNB',v); }
+
+  /* ANB — difference SNA-SNB */
+  if(S&&N&&A&&B){
+    const sna=ang3(A,N,S), snb=ang3(B,N,S);
+    if(sna!==null&&snb!==null) add('ANB',sna-snb);
+  }
+
+  /* SN-GoGn — angle between SN plane and GoMe plane */
+  if(S&&N&&Go&&Me){
+    const v=angBetweenLines(S,N,Go,Me);
+    add('SN-GoGn',v);
+  }
+
+  /* U1-SN — angle of upper incisor axis to SN plane */
+  if(S&&N&&U1&&U1r){
+    /* long axis of U1: from apex (U1r) to crown (U1) */
+    const v=angBetweenLines(S,N,U1r,U1);
+    add('U1-SN',v);
+  } else if(S&&N&&U1){
+    /* fallback: use U1 point relative to SN */
+    const v=ang3(U1,N,S);
+    if(v!==null) add('U1-SN',v);
+  }
+
+  /* IMPA — angle of lower incisor axis to mandibular plane (GoMe) */
+  if(Go&&Me&&L1&&L1r){
+    const v=angBetweenLines(Go,Me,L1r,L1);
+    add('IMPA',v);
+  } else if(Go&&Me&&L1){
+    const v=ang3(L1,Me,Go);
+    if(v!==null) add('IMPA',v);
+  }
+
+  return res;
+}
+
+/* ══════════════════════════════════════════
+   CANVAS UTILITIES
+   ══════════════════════════════════════════ */
+function toC(ix,iy){ return [ix*sc+ox, iy*sc+oy]; }
+function toI(cx,cy){ return [(cx-ox)/sc, (cy-oy)/sc]; }
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!img) return;
+  ctx.drawImage(img, ox, oy, imgW*sc, imgH*sc);
+  manualM.forEach(drawManual);
+  /* Scale line preview */
+  if(scalePts.length===2){
+    const [ax,ay]=toC(scalePts[0].x,scalePts[0].y);
+    const [bx,by]=toC(scalePts[1].x,scalePts[1].y);
+    ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by);
+    ctx.strokeStyle='#ffd030'; ctx.lineWidth=1.5;
+    ctx.setLineDash([6,3]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  /* Temp points while placing */
+  tempPts.forEach((p,i)=>{
+    const [cx2,cy2]=toC(p.x,p.y);
+    ctx.beginPath(); ctx.arc(cx2,cy2,5,0,Math.PI*2);
+    ctx.fillStyle='#60c8f088'; ctx.fill();
+    ctx.strokeStyle='#60c8f0'; ctx.lineWidth=1.5; ctx.stroke();
+    if(i>0){
+      const [px2,py2]=toC(tempPts[i-1].x,tempPts[i-1].y);
+      ctx.beginPath(); ctx.moveTo(px2,py2); ctx.lineTo(cx2,cy2);
+      ctx.strokeStyle='#60c8f055'; ctx.lineWidth=1;
+      ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
+    }
+  });
+  landmarks.forEach(drawLM);
+}
+
+function drawLM(lm,i){
+  const [cx,cy]=toC(lm.x,lm.y);
+  const sel=selLM===i, r=sel?8:6;
+
+  /* Low-confidence ring */
+  if(lm.fromAI && lm.confidence<0.65){
+    ctx.beginPath(); ctx.arc(cx,cy,r+6,0,Math.PI*2);
+    ctx.strokeStyle=lm.color+'44'; ctx.lineWidth=1;
+    ctx.setLineDash([3,2]); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  /* Circle */
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.fillStyle=lm.color+(sel?'ff':'99');
+  ctx.fill();
+  ctx.strokeStyle=sel?'#ffffff':lm.color;
+  ctx.lineWidth=sel?2:1; ctx.stroke();
+
+  /* Crosshair */
+  ctx.beginPath();
+  ctx.moveTo(cx-12,cy); ctx.lineTo(cx+12,cy);
+  ctx.moveTo(cx,cy-12); ctx.lineTo(cx,cy+12);
+  ctx.strokeStyle=lm.color+'44'; ctx.lineWidth=1; ctx.stroke();
+
+  /* Label */
+  ctx.fillStyle='#ffffff';
+  ctx.font='bold 11px "Courier New"';
+  ctx.shadowColor='#000000'; ctx.shadowBlur=4;
+  ctx.fillText(lm.label, cx+9, cy-6);
+  ctx.shadowBlur=0;
+}
+
+function drawManual(m){
+  if(m.type==='line'){
+    const [ax,ay]=toC(m.p1.x,m.p1.y);
+    const [bx,by]=toC(m.p2.x,m.p2.y);
+    ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by);
+    ctx.strokeStyle=m.color; ctx.lineWidth=1.5;
+    ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+    const px=Math.hypot(m.p2.x-m.p1.x,m.p2.y-m.p1.y);
+    const mm=p2mm(px);
+    ctx.fillStyle='#fff'; ctx.font='bold 11px "Courier New"';
+    ctx.shadowColor='#000'; ctx.shadowBlur=3;
+    ctx.fillText(mm>0?mm.toFixed(1)+'mm':px.toFixed(0)+'px', (ax+bx)/2+3, (ay+by)/2-4);
+    ctx.shadowBlur=0;
+    [[ax,ay],[bx,by]].forEach(([x,y])=>{
+      ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2);
+      ctx.fillStyle=m.color; ctx.fill();
+    });
+  } else if(m.type==='angle'){
+    const pts=[m.p1,m.p2,m.p3].map(p=>toC(p.x,p.y));
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0],pts[0][1]);
+    ctx.lineTo(pts[1][0],pts[1][1]);
+    ctx.lineTo(pts[2][0],pts[2][1]);
+    ctx.strokeStyle=m.color; ctx.lineWidth=1.5;
+    ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+    const a=ang3(m.p1,m.p2,m.p3);
+    if(a!==null){
+      ctx.fillStyle='#fff'; ctx.font='bold 11px "Courier New"';
+      ctx.shadowColor='#000'; ctx.shadowBlur=3;
+      ctx.fillText(a.toFixed(1)+'°', pts[1][0]+6, pts[1][1]-6);
+      ctx.shadowBlur=0;
+    }
+    pts.forEach(([x,y])=>{
+      ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2);
+      ctx.fillStyle=m.color; ctx.fill();
+    });
+  }
+}
+
+/* ══════════════════════════════════════════
+   MOUSE / TOUCH EVENTS
+   ══════════════════════════════════════════ */
+canvas.addEventListener('mousedown',e=>{
+  if(!img) return;
+  const r=canvas.getBoundingClientRect();
+  const cx=e.clientX-r.left, cy=e.clientY-r.top;
+  const [ix,iy]=toI(cx,cy);
+
+  /* Pan: middle click or Alt+left */
+  if(e.button===1||(e.button===0&&e.altKey)){
+    isPan=true; lastMouse={x:cx,y:cy};
+    canvas.style.cursor='grabbing'; return;
+  }
+
+  if(mode==='point'){
+    const hit=findLM(cx,cy);
+    if(hit!==null){ drag=hit; selLM=hit; updSidebar(); draw(); return; }
+    const lbl=prompt('Label titik landmark (cth: S, N, A, B…):', 'P'+(landmarks.length+1));
+    if(!lbl) return;
+    landmarks.push({
+      x:Math.round(ix), y:Math.round(iy),
+      label:lbl.trim(),
+      color: LC[lbl.trim()]||'#60c8f0',
+      confidence:1, fromAI:false
+    });
+    selLM=landmarks.length-1;
+    cephM=computeCeph(); updSidebar(); updCeph(); draw();
+
+  } else if(mode==='line'){
+    tempPts.push({x:Math.round(ix),y:Math.round(iy)});
+    draw();
+    if(tempPts.length===2){
+      manualM.push({type:'line',p1:tempPts[0],p2:tempPts[1],color:'#30d8c0'});
+      tempPts=[]; updManual(); draw();
+    }
+
+  } else if(mode==='angle'){
+    tempPts.push({x:Math.round(ix),y:Math.round(iy)});
+    draw();
+    if(tempPts.length===3){
+      manualM.push({type:'angle',p1:tempPts[0],p2:tempPts[1],p3:tempPts[2],color:'#f0a030'});
+      tempPts=[]; updManual(); draw();
+    }
+
+  } else if(mode==='scale'){
+    tempPts.push({x:Math.round(ix),y:Math.round(iy)});
+    if(tempPts.length===2){
+      const mm=parseFloat(prompt('Jarak antara 2 titik ini dalam mm?','10'));
+      if(!isNaN(mm)&&mm>0){
+        scalePx=Math.hypot(tempPts[1].x-tempPts[0].x, tempPts[1].y-tempPts[0].y);
+        scaleMM=mm;
+        scalePts=[...tempPts];
+        document.getElementById('scale-lbl').textContent=(scalePx/mm).toFixed(2)+' px/mm';
+        updManual();
+      }
+      tempPts=[]; setMode('point'); draw();
+    } else draw();
+  }
+});
+
+canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect();
+  const cx=e.clientX-r.left, cy=e.clientY-r.top;
+  const [ix,iy]=toI(cx,cy);
+  document.getElementById('st-xy').textContent=`X:${Math.round(ix)} Y:${Math.round(iy)}`;
+
+  if(isPan&&lastMouse){
+    ox+=cx-lastMouse.x; oy+=cy-lastMouse.y;
+    lastMouse={x:cx,y:cy}; draw(); return;
+  }
+  if(drag!==null){
+    landmarks[drag].x=Math.round(ix);
+    landmarks[drag].y=Math.round(iy);
+    cephM=computeCeph(); updCeph(); draw(); return;
+  }
+  canvas.style.cursor=findLM(cx,cy)!==null?'move':'crosshair';
+});
+
+canvas.addEventListener('mouseup',()=>{
+  isPan=false; drag=null; lastMouse=null;
+  canvas.style.cursor='crosshair';
+});
+
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const r=canvas.getBoundingClientRect();
+  const cx=e.clientX-r.left, cy=e.clientY-r.top;
+  const factor=e.deltaY>0?0.88:1.12;
+  const ns=Math.max(.05,Math.min(20,sc*factor));
+  ox=cx-(cx-ox)*(ns/sc); oy=cy-(cy-oy)*(ns/sc); sc=ns;
+  document.getElementById('zoom-info').textContent=Math.round(sc*100)+'%';
+  draw();
+},{passive:false});
+
+/* Touch support (mobile) */
+let lastTouchDist=0;
+canvas.addEventListener('touchstart',e=>{
+  if(e.touches.length===2){
+    lastTouchDist=Math.hypot(
+      e.touches[0].clientX-e.touches[1].clientX,
+      e.touches[0].clientY-e.touches[1].clientY
+    );
+  }
+},{passive:true});
+canvas.addEventListener('touchmove',e=>{
+  if(e.touches.length===2){
+    e.preventDefault();
+    const dist=Math.hypot(
+      e.touches[0].clientX-e.touches[1].clientX,
+      e.touches[0].clientY-e.touches[1].clientY
+    );
+    const factor=dist/lastTouchDist;
+    const cx=(e.touches[0].clientX+e.touches[1].clientX)/2;
+    const cy=(e.touches[0].clientY+e.touches[1].clientY)/2;
+    const r=canvas.getBoundingClientRect();
+    const lcx=cx-r.left, lcy=cy-r.top;
+    const ns=Math.max(.05,Math.min(20,sc*factor));
+    ox=lcx-(lcx-ox)*(ns/sc); oy=lcy-(lcy-oy)*(ns/sc); sc=ns;
+    lastTouchDist=dist;
+    document.getElementById('zoom-info').textContent=Math.round(sc*100)+'%';
+    draw();
+  }
+},{passive:false});
+
+function findLM(cx,cy){
+  for(let i=landmarks.length-1;i>=0;i--){
+    const [lx,ly]=toC(landmarks[i].x,landmarks[i].y);
+    if(Math.hypot(cx-lx,cy-ly)<13) return i;
+  }
+  return null;
+}
+
+/* ══════════════════════════════════════════
+   MODE & UI HELPERS
+   ══════════════════════════════════════════ */
+function setMode(m){
+  mode=m; tempPts=[];
+  ['point','line','angle','scale'].forEach(id=>{
+    const b=document.getElementById('btn-'+id);
+    if(b) b.classList.toggle('active',id===m);
+  });
+  document.getElementById('st-mode').textContent='Mode: '+
+    {point:'Titik',line:'Garis',angle:'Sudut',scale:'Skala'}[m];
+  setHint({
+    point:'Klik = titik baru | Drag = pindahkan | Alt+Drag atau tombol tengah = pan | Scroll = zoom',
+    line:'Klik 2 titik untuk mengukur jarak',
+    angle:'Klik 3 titik (A → vertex → B) untuk mengukur sudut',
+    scale:'Klik 2 titik → masukkan jarak dalam mm'
+  }[m]);
+  draw();
+}
+
+function setHint(t){ document.getElementById('st-hint').textContent=t; }
+
+/* ── Sidebar: Landmark List ── */
+function updSidebar(){
+  const el=document.getElementById('lm-list');
+  if(!landmarks.length){
+    el.innerHTML='<span style="color:#1a3a5a;font-size:10px">Belum ada landmark</span>';
+    return;
+  }
+  el.innerHTML='';
+  landmarks.forEach((lm,i)=>{
+    const d=document.createElement('div');
+    d.className='lm-item'+(selLM===i?' sel':'');
+    const conf=lm.fromAI
+      ? `<span style="color:${lm.confidence>.8?'#30d870':lm.confidence>.6?'#f0a030':'#f06060'};font-size:9px">${Math.round(lm.confidence*100)}%</span>`
+      : '<span style="color:#2a4a6a;font-size:9px">manual</span>';
+    d.innerHTML=`
+      <div class="dot" style="background:${lm.color}"></div>
+      <span class="lm-name">${lm.label}</span>
+      ${conf}
+      <span class="lm-coord">${lm.x},${lm.y}</span>
+      <span class="lm-del" title="Hapus" onclick="delLM(${i});event.stopPropagation()">×</span>`;
+    d.onclick=()=>{ selLM=i; updSidebar(); draw(); };
+    el.appendChild(d);
+  });
+}
+
+function delLM(i){
+  landmarks.splice(i,1);
+  if(selLM>=landmarks.length) selLM=null;
+  cephM=computeCeph(); updSidebar(); updCeph(); draw();
+}
+
+/* ── Sidebar: Cephalometric Results ── */
+function updCeph(){
+  const el=document.getElementById('ceph-list');
+  if(!cephM.length){
+    el.innerHTML='<span style="color:#1a3a5a;font-size:10px">Butuh lebih banyak landmark (min: S, N, A, B, Go, Me)</span>';
+    return;
+  }
+  el.innerHTML='';
+  cephM.forEach(m=>{
+    const d=document.createElement('div');
+    d.className='mcard';
+    const cls={normal:'sn',high:'sh',low:'sl'}[m.st];
+    const stLabel={normal:'✓ Normal',high:'↑ Di atas normal',low:'↓ Di bawah normal'}[m.st];
+    const diffStr=m.diff>0?'+'+m.diff.toFixed(1)+'°':m.diff.toFixed(1)+'°';
+    d.innerHTML=`
+      <div class="mcard-name">
+        ${m.nm}
+        <span style="color:#2a4a5a;font-weight:normal;font-size:9px">${m.norm.d}</span>
+      </div>
+      <div class="mcard-val">${m.val.toFixed(1)}${m.unit}</div>
+      <div class="mcard-norm">Norma: ${m.norm.v}±${m.norm.r}${m.unit} (deviasi: ${diffStr})</div>
+      <div class="mcard-status ${cls}">${stLabel}</div>`;
+    el.appendChild(d);
+  });
+}
+
+/* ── Sidebar: Manual Measurements ── */
+function updManual(){
+  const el=document.getElementById('manual-list');
+  el.innerHTML='';
+  if(!manualM.length){
+    el.innerHTML='<span style="color:#1a3a5a;font-size:10px">Belum ada pengukuran manual</span>';
+    return;
+  }
+  manualM.forEach((m,i)=>{
+    const d=document.createElement('div');
+    d.className='mcard';
+    let val='';
+    if(m.type==='line'){
+      const px=Math.hypot(m.p2.x-m.p1.x,m.p2.y-m.p1.y);
+      const mm=p2mm(px);
+      val=mm>0?mm.toFixed(1)+' mm':px.toFixed(0)+' px';
+    } else {
+      const a=ang3(m.p1,m.p2,m.p3);
+      val=a!==null?a.toFixed(1)+'°':'—';
+    }
+    d.innerHTML=`
+      <div class="mcard-name" style="color:${m.color}">
+        ${m.type==='line'?'⟷':'∠'} Manual ${i+1}
+        <span style="cursor:pointer;color:#e05050;font-size:10px" onclick="manualM.splice(${i},1);updManual();draw()">× hapus</span>
+      </div>
+      <div class="mcard-val">${val}</div>`;
+    el.appendChild(d);
+  });
+}
+
+/* ── Clear All ── */
+function clearAll(){
+  if(!confirm('Hapus semua landmark dan pengukuran?')) return;
+  landmarks=[]; manualM=[]; cephM=[]; tempPts=[]; scalePts=[]; scalePx=0; selLM=null;
+  document.getElementById('scale-lbl').textContent='Skala: belum diset';
+  updSidebar(); updCeph(); updManual(); draw();
+}
+
+/* ══════════════════════════════════════════
+   EXPORT JPG — annotated
+   ══════════════════════════════════════════ */
+function exportJPG(){
+  if(!img){ showErr('Tidak ada gambar untuk diekspor.'); return; }
+  const exp=document.createElement('canvas');
+  exp.width=imgW; exp.height=imgH;
+  const ec=exp.getContext('2d');
+
+  /* Draw base image */
+  ec.drawImage(img,0,0,imgW,imgH);
+
+  /* Draw manual measurements */
+  manualM.forEach(m=>{
+    if(m.type==='line'){
+      ec.beginPath(); ec.moveTo(m.p1.x,m.p1.y); ec.lineTo(m.p2.x,m.p2.y);
+      ec.strokeStyle=m.color; ec.lineWidth=2;
+      ec.setLineDash([6,3]); ec.stroke(); ec.setLineDash([]);
+      const mm=p2mm(Math.hypot(m.p2.x-m.p1.x,m.p2.y-m.p1.y));
+      if(mm>0){
+        ec.fillStyle='#fff'; ec.font='bold 14px "Courier New"';
+        ec.shadowColor='#000'; ec.shadowBlur=4;
+        ec.fillText(mm.toFixed(1)+'mm',(m.p1.x+m.p2.x)/2+4,(m.p1.y+m.p2.y)/2-4);
+        ec.shadowBlur=0;
+      }
+    } else {
+      ec.beginPath(); ec.moveTo(m.p1.x,m.p1.y); ec.lineTo(m.p2.x,m.p2.y); ec.lineTo(m.p3.x,m.p3.y);
+      ec.strokeStyle=m.color; ec.lineWidth=2;
+      ec.setLineDash([6,3]); ec.stroke(); ec.setLineDash([]);
+      const a=ang3(m.p1,m.p2,m.p3);
+      if(a!==null){
+        ec.fillStyle='#fff'; ec.font='bold 14px "Courier New"';
+        ec.shadowColor='#000'; ec.shadowBlur=4;
+        ec.fillText(a.toFixed(1)+'°',m.p2.x+8,m.p2.y-8);
+        ec.shadowBlur=0;
+      }
+    }
+  });
+
+  /* Draw landmarks */
+  landmarks.forEach(lm=>{
+    ec.beginPath(); ec.arc(lm.x,lm.y,7,0,Math.PI*2);
+    ec.fillStyle=lm.color+'99'; ec.fill();
+    ec.strokeStyle=lm.color; ec.lineWidth=2; ec.stroke();
+    ec.beginPath();
+    ec.moveTo(lm.x-13,lm.y); ec.lineTo(lm.x+13,lm.y);
+    ec.moveTo(lm.x,lm.y-13); ec.lineTo(lm.x,lm.y+13);
+    ec.strokeStyle=lm.color+'55'; ec.lineWidth=1; ec.stroke();
+    ec.fillStyle='#fff'; ec.font='bold 13px "Courier New"';
+    ec.shadowColor='#000'; ec.shadowBlur=3;
+    ec.fillText(lm.label,lm.x+10,lm.y-7); ec.shadowBlur=0;
+  });
+
+  /* Draw results panel */
+  if(cephM.length){
+    const pw=260, lh=22, pad=10;
+    const ph=cephM.length*lh+pad*2+30;
+    const px2=imgW-pw-16, py2=16;
+    ec.fillStyle='rgba(4,8,16,0.90)';
+    ec.beginPath();
+    if(ec.roundRect) ec.roundRect(px2,py2,pw,ph,8); else ec.rect(px2,py2,pw,ph);
+    ec.fill();
+    ec.strokeStyle='#1a3a5a'; ec.lineWidth=1; ec.stroke();
+    ec.fillStyle='#30d870'; ec.font='bold 12px "Courier New"';
+    ec.fillText('ANALISIS SEFALOMETRI', px2+pad, py2+pad+12);
+    ec.fillStyle='#1a3a2a'; ec.font='10px "Courier New"';
+    ec.fillText('RS Mitra Plumbon', px2+pad, py2+pad+24);
+    cephM.forEach((m,i)=>{
+      ec.fillStyle={normal:'#30d870',high:'#f0a030',low:'#f06060'}[m.st];
+      ec.font='11px "Courier New"';
+      const stS={normal:'[N]',high:'[↑]',low:'[↓]'}[m.st];
+      ec.fillText(`${m.nm}: ${m.val.toFixed(1)}${m.unit} ${stS}`, px2+pad, py2+pad+38+i*lh);
+    });
+  }
+
+  const link=document.createElement('a');
+  link.download='sefalometri_'+new Date().toISOString().slice(0,10)+'.jpg';
+  link.href=exp.toDataURL('image/jpeg',0.95);
+  link.click();
+}
+
+/* ══════════════════════════════════════════
+   ZOOM & PAN CONTROLS
+   ══════════════════════════════════════════ */
+function zoom(d){
+  const cx=canvas.width/2, cy=canvas.height/2;
+  const ns=Math.max(.05,Math.min(20,sc*(1+d)));
+  ox=cx-(cx-ox)*(ns/sc); oy=cy-(cy-oy)*(ns/sc); sc=ns;
+  document.getElementById('zoom-info').textContent=Math.round(sc*100)+'%';
+  draw();
+}
+
+function resetZoom(){
+  if(!img) return;
+  const r=wrap.getBoundingClientRect();
+  sc=Math.min((r.width-20)/imgW,(r.height-20)/imgH);
+  ox=(r.width-imgW*sc)/2; oy=(r.height-imgH*sc)/2;
+  document.getElementById('zoom-info').textContent=Math.round(sc*100)+'%';
+  draw();
+}
+
+/* Init */
+resize();
+setHint('Masukkan API key → Buka gambar rontgen → Klik Deteksi AI Otomatis');
+</script>
+</body>
+</html>
